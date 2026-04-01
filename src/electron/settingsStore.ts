@@ -27,7 +27,7 @@ const DEFAULT_SETTINGS: PersistedSettings = {
   bubbleVisible: true,
   bubbleDetailMode: "basic",
   bubbleSpacingPx: DEFAULT_BUBBLE_SPACING_PX,
-  connectionMode: "auto",
+  connectionMode: "hook",
   autoOpenAttention: false,
   attentionCommand: undefined,
   accentColor: undefined
@@ -70,7 +70,8 @@ function sanitizeSettings(settings: Partial<PersistedSettings>): PersistedSettin
     connectionMode:
       settings.connectionMode === "managed" ||
       settings.connectionMode === "external" ||
-      settings.connectionMode === "auto"
+      settings.connectionMode === "auto" ||
+      settings.connectionMode === "hook"
         ? settings.connectionMode
         : DEFAULT_SETTINGS.connectionMode,
     autoOpenAttention:

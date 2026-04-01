@@ -171,7 +171,7 @@ export interface MonitorSnapshot {
   recentEvents: MonitorEvent[];
 }
 
-export type AppServerConnectionMode = "managed" | "external" | "auto";
+export type AppServerConnectionMode = "managed" | "external" | "auto" | "hook";
 
 export interface AppServerConnectionConfig {
   mode: AppServerConnectionMode;

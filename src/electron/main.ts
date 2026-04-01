@@ -70,6 +70,8 @@ const rendererEntry = join(projectRoot, "src/electron/renderer/index.html");
 const preloadEntry = join(__dirname, "preload.js");
 
 const isMac = process.platform === "darwin";
+const APP_DISPLAY_NAME = "Claude Attention Desk";
+const APP_USER_MODEL_ID = "com.xinzhijing.claudeattentiondesk";
 
 const SIZES: Record<SizeKey, { width: number; height: number }> = {
   S: { width: 150, height: 150 },
@@ -110,6 +112,10 @@ const WAKE_DURATION = 1_500;
 const SNAP_TOLERANCE = 30;
 const MINI_OFFSET_RATIO = 0.486;
 const PEEK_OFFSET = 25;
+const DEFAULT_WINDOW_EDGE_MARGIN_X = 28;
+const DEFAULT_WINDOW_EDGE_MARGIN_Y = 36;
+const DEFAULT_WINDOW_SLOT_INDEX = 1;
+const DEFAULT_WINDOW_SLOT_GAP_PX = 18;
 
 const OBJ_SCALE_W = 1.9;
 const OBJ_SCALE_H = 1.3;
@@ -165,14 +171,22 @@ const configuredExternalUrls = [
   ...(process.env.CODEX_APP_SERVER_URLS ?? "").split(/[\n,]/).map((value) => value.trim()),
   configuredExternalUrl ?? ""
 ].filter(Boolean);
-const configuredDashboardPort = Number(process.env.CODEX_ATTENTION_PORT ?? "4580");
+const configuredDashboardPort = Number(process.env.CLAUDE_ATTENTION_PORT ?? "4581");
 const ACCENT_PRESETS = [
-  { label: "默认蓝紫", value: undefined },
-  { label: "珊瑚橙", value: "#ff7a59" },
-  { label: "森林绿", value: "#35b56a" },
-  { label: "玫红", value: "#e85d92" },
-  { label: "琥珀", value: "#d69a2d" }
+  { label: "默认琥珀", value: undefined },
+  { label: "日落橙", value: "#ff8a3d" },
+  { label: "蜜桃金", value: "#ffb067" },
+  { label: "赤陶", value: "#d86d43" },
+  { label: "暖棕", value: "#b88252" }
 ] as const;
+
+app.setName(APP_DISPLAY_NAME);
+app.setAppUserModelId(APP_USER_MODEL_ID);
+try {
+  app.setPath("userData", join(app.getPath("appData"), APP_DISPLAY_NAME));
+} catch {
+  // Fall back to Electron's default userData path if override is unavailable.
+}
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -231,8 +245,20 @@ function createWindow(): void {
   const display = screen.getPrimaryDisplay();
   sizeReferenceScaleFactor = display.scaleFactor;
   const { width, height } = getWindowSize(currentSize, display);
-  const x = Math.round(display.workArea.x + display.workArea.width - width - 28);
-  const y = Math.round(display.workArea.y + display.workArea.height - height - 36);
+  const slotOffset = DEFAULT_WINDOW_SLOT_INDEX * (width + DEFAULT_WINDOW_SLOT_GAP_PX);
+  const x = Math.max(
+    display.workArea.x,
+    Math.round(
+      display.workArea.x +
+        display.workArea.width -
+        width -
+        DEFAULT_WINDOW_EDGE_MARGIN_X -
+        slotOffset
+    )
+  );
+  const y = Math.round(
+    display.workArea.y + display.workArea.height - height - DEFAULT_WINDOW_EDGE_MARGIN_Y
+  );
 
   const window = new BrowserWindow({
     width,
@@ -291,7 +317,7 @@ function createTray(): void {
   );
 
   tray = new Tray(trayIcon.resize({ width: 18, height: 18 }));
-  tray.setToolTip("Codex Attention Desk");
+  tray.setToolTip(APP_DISPLAY_NAME);
   tray.on("double-click", () => {
     toggleWindowVisibility();
   });
@@ -372,6 +398,14 @@ function updateTrayMenu(snapshot: DesktopPetSnapshot): void {
   ];
   const connectionMenu: Electron.MenuItemConstructorOptions[] = [
     {
+      label: "Claude Hook",
+      type: "radio",
+      checked: snapshot.connection.mode === "hook",
+      click: () => {
+        void setConnectionMode("hook");
+      }
+    },
+    {
       label: "自动发现当前 Codex",
       type: "radio",
       checked: snapshot.connection.mode === "auto",
@@ -390,8 +424,8 @@ function updateTrayMenu(snapshot: DesktopPetSnapshot): void {
     {
       label:
         externalUrls.length > 0
-          ? `外部连接（${externalUrls.length} 个地址）`
-          : "外部连接（需设置 CODEX_APP_SERVER_URL 或 CODEX_APP_SERVER_URLS）",
+          ? `外部 Codex app-server（${externalUrls.length} 个地址）`
+          : "外部 Codex app-server（需设置 CODEX_APP_SERVER_URL 或 CODEX_APP_SERVER_URLS）",
       type: "radio",
       checked: snapshot.connection.mode === "external",
       enabled: externalUrls.length > 0,
@@ -406,7 +440,7 @@ function updateTrayMenu(snapshot: DesktopPetSnapshot): void {
   const activeAttention = snapshot.attention;
   const attentionMenu: Electron.MenuItemConstructorOptions[] = [
     {
-      label: autoOpenAttention ? "自动弹出 Codex: 开" : "自动弹出 Codex: 关",
+      label: autoOpenAttention ? "自动弹出 Claude Code: 开" : "自动弹出 Claude Code: 关",
       type: "checkbox",
       checked: autoOpenAttention,
       click: () => {
@@ -414,7 +448,7 @@ function updateTrayMenu(snapshot: DesktopPetSnapshot): void {
       }
     },
     {
-      label: "立即打开 Codex",
+      label: "立即打开 Claude Code",
       click: () => {
         void openAttentionTarget(activeAttention);
       }
@@ -434,8 +468,8 @@ function updateTrayMenu(snapshot: DesktopPetSnapshot): void {
       click: () => {
         runtime.raiseManualAttention({
           kind: "manual",
-          title: "Manual attention test",
-          detail: "This is a local reminder hook test.",
+          title: "Claude Code needs attention",
+          detail: "This is a local Claude hook test.",
           cwd: projectRoot
         });
       }
@@ -558,13 +592,17 @@ function updateTrayMenu(snapshot: DesktopPetSnapshot): void {
     },
     {
       label:
-        snapshot.connection.totalSources && snapshot.connection.totalSources > 1
+        snapshot.connection.mode === "hook"
+          ? "连接: hook / ready"
+          : snapshot.connection.totalSources && snapshot.connection.totalSources > 1
           ? `连接: ${snapshot.connection.mode} / ${snapshot.connection.connectedSources ?? 0}/${snapshot.connection.totalSources} connected`
           : `连接: ${snapshot.connection.mode} / ${snapshot.connection.connected ? "connected" : "disconnected"}`
     },
     {
       label:
-        snapshot.connection.mode === "auto"
+        snapshot.connection.mode === "hook"
+          ? "模式: 本地 Hook / Claude Code 提醒"
+          : snapshot.connection.mode === "auto"
           ? `发现源: ${snapshot.connection.connectedSources ?? 0}`
           : snapshot.connection.totalSources && snapshot.connection.totalSources > 1
           ? `地址: ${externalUrls.join(", ")}`
@@ -1336,7 +1374,7 @@ async function ensureDashboardServer(): Promise<string | null> {
     dashboardServer = new DashboardServer({
       staticRoot: projectRoot,
       runtime,
-      port: Number.isInteger(configuredDashboardPort) && configuredDashboardPort > 0 ? configuredDashboardPort : 4580,
+      port: Number.isInteger(configuredDashboardPort) && configuredDashboardPort > 0 ? configuredDashboardPort : 4581,
       onAttentionHook: async ({ title, detail, open }) => {
         runtime.raiseManualAttention({
           kind: "manual",
@@ -1585,6 +1623,10 @@ function applyPersistedSettings(settings: PersistedSettings): void {
 }
 
 function getInitialRuntimeConfig(settings: PersistedSettings) {
+  if (settings.connectionMode === "hook") {
+    return { mode: "hook" as const };
+  }
+
   if (settings.connectionMode === "managed") {
     return { mode: "managed" as const, cwd: projectRoot };
   }
@@ -1593,15 +1635,20 @@ function getInitialRuntimeConfig(settings: PersistedSettings) {
     return { mode: "external" as const, listenUrl: configuredExternalUrls[0] };
   }
 
-  if (process.env.CODEX_DISABLE_AUTO_DISCOVERY === "1") {
-    return { mode: "managed" as const, cwd: projectRoot };
+  if (settings.connectionMode === "auto") {
+    return { mode: "auto" as const };
   }
 
-  return { mode: "auto" as const };
+  return { mode: "hook" as const };
 }
 
-async function setConnectionMode(mode: "auto" | "managed" | "external", listenUrl?: string): Promise<void> {
-  if (mode === "auto") {
+async function setConnectionMode(
+  mode: "hook" | "auto" | "managed" | "external",
+  listenUrl?: string
+): Promise<void> {
+  if (mode === "hook") {
+    await runtime.setHookMode();
+  } else if (mode === "auto") {
     await runtime.setAutoMode();
   } else if (mode === "managed") {
     await runtime.setManagedMode();
@@ -1625,7 +1672,7 @@ async function persistSettings(): Promise<void> {
     bubbleVisible,
     bubbleDetailMode,
     bubbleSpacingPx,
-    connectionMode: latestSnapshot?.connection.mode ?? "auto",
+    connectionMode: latestSnapshot?.connection.mode ?? "hook",
     autoOpenAttention,
     attentionCommand,
     accentColor
@@ -1647,7 +1694,7 @@ async function setAutoOpenAttention(value: boolean): Promise<void> {
 }
 
 function getConfiguredAttentionCommand(attention?: AttentionSnapshot | null): string {
-  const configured = attentionCommand ?? process.env.CODEX_ATTENTION_OPEN_COMMAND?.trim();
+  const configured = attentionCommand ?? process.env.CLAUDE_ATTENTION_OPEN_COMMAND?.trim();
   if (configured) {
     return configured;
   }
@@ -1662,13 +1709,18 @@ function getConfiguredAttentionCommand(attention?: AttentionSnapshot | null): st
 }
 
 function buildDefaultAttentionCommand(targetCwd: string): string {
+  if (process.platform === "win32") {
+    const escapedCwd = targetCwd.replaceAll("'", "''");
+    return `start "" powershell -NoExit -Command "Set-Location -LiteralPath '${escapedCwd}'; claude"`;
+  }
+
   const quotedCwd = `"${targetCwd}"`;
 
   if (process.platform === "darwin") {
-    return `open -a "Visual Studio Code" ${quotedCwd}`;
+    return `open -a Terminal ${quotedCwd}`;
   }
 
-  return `code -r ${quotedCwd}`;
+  return `x-terminal-emulator -e sh -lc 'cd "${targetCwd}" && claude'`;
 }
 
 async function openAttentionTarget(attention?: AttentionSnapshot | null): Promise<void> {
@@ -1685,7 +1737,7 @@ async function openAttentionTarget(attention?: AttentionSnapshot | null): Promis
   } catch (error) {
     const options = {
       type: "error",
-      message: "Unable to open Codex target",
+      message: "Unable to open Claude Code target",
       detail: error instanceof Error ? error.message : String(error)
     } as const;
     if (mainWindow) {
@@ -1781,9 +1833,9 @@ async function promptForBubbleSpacing(): Promise<void> {
 
 async function promptForAttentionCommand(): Promise<void> {
   const value = await showTextInputDialog({
-    title: "Set Codex open command",
+    title: "Set Claude Code open command",
     message:
-      "Run this command when attention needs to pop Codex. Leave blank to use the default workspace opener.",
+      "Run this command when attention needs to pop Claude Code. Leave blank to use the default Claude launcher.",
     defaultValue: attentionCommand ?? ""
   });
 
@@ -1799,7 +1851,7 @@ async function promptForAttentionCommand(): Promise<void> {
 async function promptForAccentColor(): Promise<void> {
   const value = await showTextInputDialog({
     title: "设置主题颜色",
-    message: "输入十六进制颜色值，例如 #7284ff。留空可恢复默认颜色。",
+    message: "输入十六进制颜色值，例如 #ff8a3d。留空可恢复默认颜色。",
     defaultValue: accentColor ?? ""
   });
 

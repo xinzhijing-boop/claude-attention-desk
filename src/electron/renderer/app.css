@@ -24,9 +24,9 @@ body {
   --bubble-bg: rgba(255, 251, 239, 0.94);
   --bubble-border: rgba(61, 44, 24, 0.18);
   --bubble-shadow: rgba(38, 28, 16, 0.18);
-  --accent: #c68d2b;
-  --accent-soft: rgba(198, 141, 43, 0.2);
-  --accent-strong: rgba(198, 141, 43, 0.45);
+  --accent: #d97a34;
+  --accent-soft: rgba(217, 122, 52, 0.2);
+  --accent-strong: rgba(217, 122, 52, 0.42);
   --text-main: #2a2119;
   --text-subtle: rgba(42, 33, 25, 0.7);
   --bubble-safe-space: 0px;
@@ -209,44 +209,44 @@ body {
 }
 
 #scene[data-state="disconnected"] {
-  --accent: #6e8198;
-  --accent-soft: rgba(110, 129, 152, 0.16);
-  --accent-strong: rgba(110, 129, 152, 0.32);
+  --accent: #8c7b6b;
+  --accent-soft: rgba(140, 123, 107, 0.16);
+  --accent-strong: rgba(140, 123, 107, 0.32);
 }
 
 #scene[data-state="thinking"] {
-  --accent: #7284ff;
-  --accent-soft: rgba(114, 132, 255, 0.18);
-  --accent-strong: rgba(114, 132, 255, 0.42);
+  --accent: #ff9c54;
+  --accent-soft: rgba(255, 156, 84, 0.18);
+  --accent-strong: rgba(255, 156, 84, 0.42);
 }
 
 #scene[data-state="working"],
 #scene[data-state="juggling"],
 #scene[data-state="carrying"] {
-  --accent: #5f74ff;
-  --accent-soft: rgba(95, 116, 255, 0.18);
-  --accent-strong: rgba(95, 116, 255, 0.38);
+  --accent: #ff8a3d;
+  --accent-soft: rgba(255, 138, 61, 0.18);
+  --accent-strong: rgba(255, 138, 61, 0.38);
 }
 
 #scene[data-state="notification"],
 #scene[data-state="attention"] {
-  --accent: #8797ff;
-  --accent-soft: rgba(135, 151, 255, 0.2);
-  --accent-strong: rgba(135, 151, 255, 0.42);
+  --accent: #ffb067;
+  --accent-soft: rgba(255, 176, 103, 0.2);
+  --accent-strong: rgba(255, 176, 103, 0.42);
 }
 
 #scene[data-state="error"] {
-  --accent: #6071ff;
-  --accent-soft: rgba(96, 113, 255, 0.18);
-  --accent-strong: rgba(96, 113, 255, 0.4);
+  --accent: #f26a3d;
+  --accent-soft: rgba(242, 106, 61, 0.18);
+  --accent-strong: rgba(242, 106, 61, 0.4);
 }
 
 #scene[data-state="sleeping"],
 #scene[data-state="dozing"],
 #scene[data-state="mini-sleep"] {
-  --accent: #95a3d9;
-  --accent-soft: rgba(149, 163, 217, 0.16);
-  --accent-strong: rgba(149, 163, 217, 0.32);
+  --accent: #c6a27d;
+  --accent-soft: rgba(198, 162, 125, 0.16);
+  --accent-strong: rgba(198, 162, 125, 0.32);
 }
 
 #scene[data-state="mini-idle"] .scene-rings,

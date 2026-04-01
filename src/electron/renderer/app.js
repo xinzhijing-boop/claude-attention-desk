@@ -68,9 +68,9 @@ function flushPendingDrag() {
 
 const STATE_META = {
   disconnected: {
-    badge: "Codex",
+    badge: "Claude",
     title: "连接中",
-    detail: "正在尝试连接本地运行时",
+    detail: "正在等待本地 Hook 或兼容运行时",
     persist: true
   },
   idle: {
@@ -106,7 +106,7 @@ const STATE_META = {
   "mini-idle": {
     badge: "Mini",
     title: "贴边待命",
-    detail: "停靠在屏幕右侧，经过时会探头",
+    detail: "停靠在屏幕边缘，经过时会探头",
     autoHideMs: 1400
   },
   "mini-peek": {
@@ -306,7 +306,7 @@ window.electronAPI.onAppearanceConfigChange((config) => {
 
 window.electronAPI.onRequestAccentColorInput((currentColor) => {
   const input = window.prompt(
-    "输入颜色值，例如 #7284ff 或 #4f46e5。留空可恢复默认。",
+    "输入颜色值，例如 #ff8a3d 或 #d86d43。留空可恢复默认。",
     currentColor ?? appearanceConfig.accentColor ?? ""
   );
 
@@ -492,7 +492,7 @@ function renderBubble(state, meta) {
   }
 
   const stateMeta = STATE_META[state] ?? {
-    badge: "Codex",
+    badge: "Claude",
     title: state,
     detail: "状态已更新",
     autoHideMs: 1800

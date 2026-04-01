@@ -1,8 +1,8 @@
 param(
-  [string]$Title = "Codex needs your attention",
+  [string]$Title = "Claude Code needs your attention",
   [string]$Detail,
   [switch]$Open,
-  [int]$Port = 4580
+  [int]$Port = 4581
 )
 
 $body = @{

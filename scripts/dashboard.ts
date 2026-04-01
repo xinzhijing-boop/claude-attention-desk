@@ -25,7 +25,7 @@ async function main(): Promise<void> {
 
   const cwd = resolve(values.cwd ?? process.cwd());
   const staticRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
-  const dashboardPort = values.dashboardPort ? Number(values.dashboardPort) : 4580;
+  const dashboardPort = values.dashboardPort ? Number(values.dashboardPort) : 4581;
   const runtime = new CodexRuntime(cwd, getInitialDashboardConfig(cwd, values.listenUrl));
 
   const dashboard = new DashboardServer({
@@ -53,7 +53,7 @@ async function main(): Promise<void> {
   const snapshot = runtime.getSnapshot();
 
   process.stdout.write(
-    `状态面板已启动: http://127.0.0.1:${server.port} (${snapshot.connection.mode} / ${snapshot.monitor.serverPlatform ?? "unknown"})\n`
+    `Claude 状态面板已启动: http://127.0.0.1:${server.port} (${snapshot.connection.mode} / ${snapshot.monitor.serverPlatform ?? "unknown"})\n`
   );
 
   if (values.prompt) {
@@ -95,11 +95,11 @@ function getInitialDashboardConfig(
     return { mode: "external", listenUrl: externalUrls[0] };
   }
 
-  if (process.env.CODEX_DISABLE_AUTO_DISCOVERY === "1") {
-    return { mode: "managed", cwd };
+  if (resolvedListenUrl) {
+    return { mode: "external", listenUrl: resolvedListenUrl };
   }
 
-  return { mode: "auto" };
+  return { mode: "hook" };
 }
 
 main().catch((error: unknown) => {

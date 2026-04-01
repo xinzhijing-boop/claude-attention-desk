@@ -1,8 +1,8 @@
 {
-  "name": "codex-attention-desk",
+  "name": "claude-attention-desk",
   "version": "0.2.0",
   "private": true,
-  "description": "Electron desk helper for Codex status, user-attention prompts, and local popup hooks.",
+  "description": "Electron desk helper for Claude Code hook prompts, orange-themed attention states, and local popup hooks.",
   "license": "MIT",
   "type": "module",
   "main": "dist/electron/electron/main.js",
@@ -20,8 +20,8 @@
     "typecheck": "tsc --noEmit"
   },
   "build": {
-    "appId": "com.xinzhijing.codexattentiondesk",
-    "productName": "Codex Attention Desk",
+    "appId": "com.xinzhijing.claudeattentiondesk",
+    "productName": "Claude Attention Desk",
     "asar": true,
     "directories": {
       "output": "release"

@@ -21,6 +21,27 @@ interface RuntimeMonitor {
   runPrompt?(prompt: string): Promise<{ threadId: string; turnId: string }>;
 }
 
+class HookOnlyMonitor implements RuntimeMonitor {
+  async start(): Promise<void> {}
+
+  async stop(): Promise<void> {}
+
+  onEvent(_listener: EventListener): () => void {
+    return () => {};
+  }
+
+  getConnectionDebugInfo(): ConnectionDebugInfo {
+    return {
+      mode: "hook",
+      connected: true,
+      initialized: true,
+      connectedSources: 1,
+      initializedSources: 1,
+      totalSources: 1
+    };
+  }
+}
+
 const DEFAULT_TIMEOUT_MS = 120_000;
 
 export class CodexRuntime {
@@ -91,6 +112,13 @@ export class CodexRuntime {
   async setAutoMode(): Promise<void> {
     this.connectionConfig = {
       mode: "auto"
+    };
+    await this.restart();
+  }
+
+  async setHookMode(): Promise<void> {
+    this.connectionConfig = {
+      mode: "hook"
     };
     await this.restart();
   }
@@ -191,6 +219,10 @@ export class CodexRuntime {
       );
     }
 
+    if (this.connectionConfig.mode === "hook") {
+      return [this.createHookMonitor()];
+    }
+
     return [this.createAutoMonitor()];
   }
 
@@ -224,6 +256,10 @@ export class CodexRuntime {
         sourceLabel: "codex auto"
       })
     );
+  }
+
+  private createHookMonitor(): RuntimeMonitor {
+    return this.bindMonitor(new HookOnlyMonitor());
   }
 
   private bindMonitor<T extends RuntimeMonitor>(monitor: T): T {
@@ -279,16 +315,8 @@ export class CodexRuntime {
 }
 
 function getInitialConnectionConfig(cwd: string): AppServerConnectionConfig {
-  const externalUrls = getConfiguredExternalUrls();
-  if (externalUrls.length > 0) {
-    return { mode: "external", listenUrl: externalUrls[0] };
-  }
-
-  if (process.env.CODEX_DISABLE_AUTO_DISCOVERY === "1") {
-    return { mode: "managed", cwd };
-  }
-
-  return { mode: "auto" };
+  void cwd;
+  return { mode: "hook" };
 }
 
 function getConfiguredExternalUrls(primary?: string): string[] {

@@ -42,7 +42,7 @@ export class DashboardServer {
   }
 
   async start(): Promise<{ port: number }> {
-    const port = this.options.port ?? 4580;
+    const port = this.options.port ?? 4581;
 
     await new Promise<void>((resolvePromise, reject) => {
       this.server.once("error", reject);
@@ -188,7 +188,7 @@ export class DashboardServer {
   ): Promise<void> {
     try {
       const body = await readJsonBody<{ title?: string; detail?: string; open?: boolean }>(request);
-      const title = body.title?.trim() || "Codex needs your attention";
+      const title = body.title?.trim() || "Claude Code needs your attention";
 
       await this.options.onAttentionHook?.({
         title,
